@@ -17,7 +17,11 @@ const userRoutes = require('./src/routes/userRoutes');
 // 6. Le decimos al servidor que use esas rutas bajo la URL '/api/usuarios'
 app.use('/api/usuarios', userRoutes);
 
-// 7. Encendemos
+// 7. la carpeta "public" será de acceso público (para la web)
+const path = require('path');
+app.use(express.static(path.join(__dirname, 'public')));
+
+// 8. Encendemos
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Empresa | Sprint Review</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        button:hover { background-color: #2980b9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #34495e; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn-eliminar { background-color: #e74c3c; padding: 5px 10px; font-size: 14px; }
+        .btn-eliminar:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Gestión de Usuarios (PostgreSQL)</h1>
+        <div class="caja-crear">
+            <h3>Agregar Nuevo Usuario</h3>
+            <form id="formulario" onsubmit="enviarUsuario(event)">
+                <input type="text" id="input-nombre" placeholder="Nombre completo" required>
+                <input type="email" id="input-correo" placeholder="Correo electrónico" required>
+                <button type="submit" class="btn-crear">Guardar Usuario</button>
+            </form>
+        </div>
+        
+        <button onclick="cargarUsuarios()">🔄 Cargar Usuarios desde la Base de Datos</button>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-usuarios">
+                <tr>
+                    <td colspan="3" style="text-align: center;">Haz clic en el botón para cargar los datos</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Esta función hace la petición GET a nuestro propio backend
+        async function cargarUsuarios() {
+            try {
+                // 1. Llamamos a la ruta que tú mismo construiste
+                const respuesta = await fetch('/api/usuarios');
+                const json = await respuesta.json();
+                
+                // 2. Apuntamos al cuerpo de la tabla
+                const tbody = document.getElementById('tabla-usuarios');
+                tbody.innerHTML = ''; // Limpiamos el mensaje inicial
+                
+                // 3. Recorremos los datos que llegaron de PostgreSQL y armamos el HTML
+                json.datos.forEach(usuario => {
+                    tbody.innerHTML += `
+                            <tr>
+                                <td>${usuario.id_usuario}</td>
+                                <td>${usuario.nombre}</td>
+                                <td>${usuario.correo}</td>
+                                <td>
+                                    <button class="btn-eliminar" onclick="eliminarUsuario(${usuario.id_usuario})">🗑️ Borrar</button>
+                                </td>
+                            </tr>
+                        `;
+                });
+            } catch (error) {
+                alert("Uy, el servidor arrojó un error 500 o está apagado.");
+                console.error(error);
+            }
+        }
+        // --- 2. NUEVA FUNCIÓN PARA CREAR (POST) ---
+        async function enviarUsuario(event) {
+            event.preventDefault(); // Frena la recarga de la página
+
+            const nombre = document.getElementById('input-nombre').value;
+            const correo = document.getElementById('input-correo').value;
+
+            try {
+                const respuesta = await fetch('/api/usuarios', {
+                    method: 'POST', // Le decimos al mesero que queremos CREAR
+                    headers: { 'Content-Type': 'application/json' }, // Avisamos que va en formato JSON
+                    body: JSON.stringify({ nombre: nombre, correo: correo }) // Empacamos los datos
+                });
+
+                if (respuesta.ok) { // Si el backend devolvió el 201 Created
+                    alert("¡Usuario creado en PostgreSQL!");
+                    document.getElementById('formulario').reset(); // Limpia los inputs
+                    cargarUsuarios(); // Recarga la tabla en automático para ver al nuevo
+                } else {
+                    const jsonError = await respuesta.json();
+                    alert("Error: " + jsonError.mensaje);
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        // Cargar usuarios automáticamente al entrar a la página
+        window.onload = cargarUsuarios;
+
+        async function eliminarUsuario(id) {
+            // Un confirm clásico para no borrar por accidente
+            if (!confirm("¿Estás 100% seguro de que quieres eliminar a este usuario?")) return;
+
+            try {
+                const respuesta = await fetch(`/api/usuarios/${id}`, {
+                    method: 'DELETE' // Apuntamos a la ruta y le pasamos el ID en la URL
+                });
+
+                if (respuesta.ok) {
+                    alert("Usuario fulminado.");
+                    cargarUsuarios(); // Recargamos la tabla para que desaparezca
+                } else {
+                    const jsonError = await respuesta.json();
+                    alert("Error: " + jsonError.mensaje);
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+    </script>
+    
+</body>
+</html>
